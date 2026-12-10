@@ -40,8 +40,28 @@
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   button.primary:hover { filter: brightness(1.06); color: #fff; }
 
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px 22px;
-          box-shadow: 0 1px 2px rgba(20,30,50,.04), 0 8px 24px rgba(20,30,50,.05); }
+  .card { position: relative; overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px 22px;
+          box-shadow: 0 1px 2px rgba(20,30,50,.04), 0 8px 24px rgba(20,30,50,.05); transition: border-color .25s, box-shadow .25s; }
+
+  /* 四盟约（1%）专属：金色描边 + 呼吸光晕 + 一次扫光 */
+  .card.rare { border-color: #e0bb72; box-shadow: 0 0 0 1px rgba(224,187,114,.45), 0 10px 30px rgba(196,142,44,.16); }
+  .card.rare .lv { background: #fdf6e6; border-color: #eed9a6; color: #a3731a; }
+  .card.rare .lv i { color: #b78a3a; }
+  .card.rare .bond { background: #fdfaf1; border-color: #e9d9b6; }
+  .card.rare::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 38%; height: 100%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255,208,116,.5), transparent);
+    animation: sweep .95s cubic-bezier(.3,.7,.4,1) .05s 1 both;
+  }
+  .card.rare::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 80% at 50% 0%, rgba(255,214,130,.16), transparent 62%);
+  }
+  @keyframes sweep {
+    from { transform: translateX(-140%) skewX(-10deg); }
+    to   { transform: translateX(360%) skewX(-10deg); }
+  }
+  .card.rare .rg.org { background: #d9a33c; border-color: #d9a33c; }
 
   .opname { font-size: 15.5px; font-weight: 600; color: var(--text); }
 
@@ -136,14 +156,15 @@ function sample(arr, n) {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /* ============================ 抽取规则 ============================ */
-// 盟约数量：阶数越高，复数盟约越常见（低阶也保留小概率，不写死）
+// 盟约数量：目标总体约 单 24% / 双 39% / 三 36% / 四 1%（四盟约是 1% 彩蛋）
+// 阶数越高越容易出复数，低阶仍保留小概率，不写死。每行 = [1个, 2个, 3个, 4个]，四列合计 100
 const BOND_COUNT_W = {
-  1: [88, 11, 1],
-  2: [78, 19, 3],
-  3: [58, 33, 9],
-  4: [38, 42, 20],
-  5: [22, 43, 35],
-  6: [12, 33, 55],
+  1: [46, 38, 15, 1],
+  2: [36, 42, 21, 1],
+  3: [28, 42, 29, 1],
+  4: [18, 40, 41, 1],
+  5: [10, 38, 51, 1],
+  6: [4, 34, 61, 1],
 };
 
 // 技能：直接从真实干员技能库里抽（描述、技力、星级都是原样，含卫戍协议以外的干员），
@@ -267,8 +288,8 @@ function makeTrait(bondNames, forcedTpl) {
 
 function generate() {
   const tier = between(1, 6);
-  const [w1, w2, w3] = BOND_COUNT_W[tier];
-  const count = weighted([[1, w1], [2, w2], [3, w3]]);
+  const [w1, w2, w3, w4] = BOND_COUNT_W[tier];
+  const count = weighted([[1, w1], [2, w2], [3, w3], [4, w4]]);
   // 阵营（核心盟约）排在前面，小盟约（附加）排后面
   const chosen = sample(bonds, count).sort((a, b) => (a.core ? 0 : 1) - (b.core ? 0 : 1));
 
@@ -360,8 +381,9 @@ function render(op) {
       <div class="row"><div class="k">特质</div><div class="v">${traitHtml(op.trait)}</div></div>
       <div class="row"><div class="k">技能</div><div class="v">${skillPart}</div></div>
     </div>`;
-  cardEl.classList.remove('flash');
-  void cardEl.offsetWidth;
+  cardEl.classList.remove('rare', 'flash');
+  void cardEl.offsetWidth;                 // 先摘类再强制重排，扫光动画每次抽到都会重放
+  if (op.bonds.length >= 4) cardEl.classList.add('rare');
   cardEl.classList.add('flash');
 }
 
