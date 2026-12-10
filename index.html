@@ -42,8 +42,6 @@
         background: #eef4ff; border: 1px solid #d8e4fb; color: var(--accent); }
   .lv b { font-size: 22px; font-weight: 700; line-height: 1; }
   .lv i { font-style: normal; font-size: 12px; color: #6b86c4; }
-  .star-badge { font-size: 13px; font-weight: 700; color: #c8871a; letter-spacing: 1px; padding: 3px 9px 4px;
-                border-radius: 8px; background: #fdf6e7; border: 1px solid #f1e0b8; }
   .cls { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; color: var(--muted); }
   .cls b { color: var(--text); font-weight: 600; font-size: 16px; }
 
@@ -336,7 +334,6 @@ function render(op) {
   cardEl.innerHTML = `
     <div class="op-head">
       <span class="lv"><b>${op.tier}</b><i>阶</i></span>
-      <span class="star-badge" title="技能来源干员星级">★${op.skill.star}</span>
       <span class="cls">
         <span class="logo flat"><img src="${profIcon[op.mainProf] || ''}" alt=""></span>
         <b>${MAIN_CN[op.mainProf]}</b>·<span class="logo"><img src="${subIcon[op.subId] || ''}" alt=""></span>${esc(op.subName)}
@@ -359,7 +356,7 @@ function asText(op) {
   const sp = sk.t === 'PASSIVE'
     ? '  触发 被动 ｜ 无技力要求'
     : `  触发 ${SKILL_TYPE_CN[sk.t] || '手动触发'} ｜ ${SP_CN[sk.sp] || '自然回复'} ｜ 需要技力 ${sk.cost} ｜ 初始技力 ${sk.init}`;
-  return `${op.tier} 阶 ★${sk.star}｜${MAIN_CN[op.mainProf]} · ${op.subName}\n盟约：${bonds}\n特质：\n· ${op.trait}\n技能：\n  ${sk.d}\n${sp}`;
+  return `${op.tier} 阶｜${MAIN_CN[op.mainProf]} · ${op.subName}\n盟约：${bonds}\n特质：\n· ${op.trait}\n技能：\n  ${sk.d}\n${sp}`;
 }
 
 let current = null;
