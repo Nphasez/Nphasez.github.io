@@ -26,6 +26,12 @@
   .sub { margin: 0; color: var(--muted); font-size: 13px; }
 
   .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 18px 0; }
+  input[type=text] {
+    font: inherit; color: var(--text); background: #fff; border: 1px solid var(--line);
+    border-radius: 9px; padding: 9px 12px; width: 168px; outline: none; transition: .15s;
+  }
+  input[type=text]:focus { border-color: var(--accent); }
+  input[type=text]::placeholder { color: #aab2c0; }
   button {
     font: inherit; background: #fff; color: var(--text); border: 1px solid var(--line);
     border-radius: 9px; padding: 9px 16px; cursor: pointer; transition: .15s;
@@ -36,6 +42,8 @@
 
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px 22px;
           box-shadow: 0 1px 2px rgba(20,30,50,.04), 0 8px 24px rgba(20,30,50,.05); }
+
+  .opname { font-size: 15.5px; font-weight: 600; color: var(--text); }
 
   .op-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 15px; border-bottom: 1px solid var(--line-2); }
   .lv { display: inline-flex; align-items: baseline; gap: 3px; padding: 3px 11px 4px; border-radius: 9px;
@@ -94,7 +102,8 @@
   </header>
 
   <div class="toolbar">
-    <button class="primary" id="roll">重掷一名</button>
+    <input type="text" id="who" maxlength="16" placeholder="输入名字（可留空）">
+    <button class="primary" id="roll">开始抽取</button>
     <button id="copy">复制结果</button>
   </div>
 
@@ -108,6 +117,7 @@ const { bonds, templates, profIcon, subIcon, bondIcon, SUBPROFESSIONS, MAIN_CN, 
 const equipTier = new Map(equips);   // equips: [[装备名, 稀有度 tier], ...]
 
 /* ============================ 工具 ============================ */
+// 生成永远是真随机；输入框里的名字只作为卡片署名，不做种子、不保证复现
 const rand = (n) => Math.floor(Math.random() * n);
 const pick = (a) => a[rand(a.length)];
 const between = (lo, hi) => lo + rand(hi - lo + 1);
@@ -330,6 +340,10 @@ function render(op) {
     </span>`).join('');
 
   const skillPart = skillHtml(op.skill);
+  // 名字单独一行；留空就整行不渲染
+  const nameRow = op.from
+    ? `<div class="row"><div class="k">干员名称</div><div class="v"><span class="opname">${esc(op.from)}</span></div></div>`
+    : '';
 
   cardEl.innerHTML = `
     <div class="op-head">
@@ -340,6 +354,7 @@ function render(op) {
       </span>
     </div>
     <div class="rows">
+      ${nameRow}
       <div class="row"><div class="k">盟约</div><div class="v">${bondsHtml}</div></div>
       <div class="row"><div class="k">范围</div><div class="v">${rangeHtml(op.rangeId)}</div></div>
       <div class="row"><div class="k">特质</div><div class="v">${traitHtml(op.trait)}</div></div>
@@ -356,12 +371,23 @@ function asText(op) {
   const sp = sk.t === 'PASSIVE'
     ? '  触发 被动 ｜ 无技力要求'
     : `  触发 ${SKILL_TYPE_CN[sk.t] || '手动触发'} ｜ ${SP_CN[sk.sp] || '自然回复'} ｜ 需要技力 ${sk.cost} ｜ 初始技力 ${sk.init}`;
-  return `${op.tier} 阶｜${MAIN_CN[op.mainProf]} · ${op.subName}\n盟约：${bonds}\n特质：\n· ${op.trait}\n技能：\n  ${sk.d}\n${sp}`;
+  const head = op.from ? `干员名称：${op.from}\n` : '';
+  return `${head}${op.tier} 阶｜${MAIN_CN[op.mainProf]} · ${op.subName}\n盟约：${bonds}\n特质：\n· ${op.trait}\n技能：\n  ${sk.d}\n${sp}`;
 }
 
+const whoEl = document.getElementById('who');
 let current = null;
-function roll() { current = generate(); render(current); }
-document.getElementById('roll').addEventListener('click', roll);
+
+// 开始抽取：名字只作为卡片上的一行「干员名称」，牌每次都是新随机；留空则这一行不显示
+function rollByName() {
+  const name = (whoEl.value || '').trim().slice(0, 16);
+  current = generate();
+  current.from = name || null;
+  render(current);
+}
+
+document.getElementById('roll').addEventListener('click', rollByName);
+whoEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') rollByName(); });
 document.getElementById('copy').addEventListener('click', async () => {
   if (!current) return;
   try { await navigator.clipboard.writeText(asText(current)); document.getElementById('copy').textContent = '已复制'; }
@@ -369,7 +395,7 @@ document.getElementById('copy').addEventListener('click', async () => {
   setTimeout(() => { document.getElementById('copy').textContent = '复制结果'; }, 1200);
 });
 
-roll();
+rollByName();
 </script>
 </body>
 </html>
